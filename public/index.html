@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>XPAD → Bambu Studio 技术验证</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <h1>XPAD 模型下载流程改造 — 技术验证台</h1>
+  <p>对应交接文档中的 4 个改造方案,逐项做最小可行验证。核心不确定项是「方案 3:协议跳转」。</p>
+</header>
+
+<main>
+
+  <!-- 方案 3:协议跳转测试 -->
+  <section class="panel">
+    <h2>方案 3 · 网页跳转进 Bambu Studio <span class="tag core">核心不确定项</span></h2>
+    <p class="desc">
+      测试 <code>bambustudio://open?file=&lt;url&gt;</code> 和 <code>bambustudioopen://</code> 两个协议在当前系统 + 当前浏览器下的真实表现。
+      需要本机已安装 Bambu Studio。若要在另一台设备(如 Windows)上测试,把本页通过内网穿透(如 <code>ngrok http 5173</code>)暴露出去,在那台设备的浏览器里打开。
+    </p>
+
+    <div class="row">
+      <input type="text" id="fileUrl" value="" />
+      <button class="secondary ghost" id="resetUrl">重置为本机示例 3mf</button>
+    </div>
+    <p class="desc" style="margin-top:-6px">
+      默认指向本页面自带的示例 3mf(20mm 立方体,仅用于验证协议/格式是否被接受,不代表产线渲染质量)。
+      如果 Bambu Studio 需要真正抓取该直链(而不仅仅是弹出确认框),这个 URL 必须是对方设备网络可达的地址。
+    </p>
+
+    <div class="row">
+      <a class="btn" id="linkOpenFile">触发 bambustudio://open?file=...</a>
+      <a class="btn secondary" id="linkOpenAlt">触发 bambustudioopen://...</a>
+      <button class="ghost" id="clearLog">清空日志</button>
+    </div>
+
+    <div class="log" id="log">
+      <div class="t">// 点击上方按钮后,观察系统是否切到 Bambu Studio、是否弹出确认框。下方仅做“页面是否失焦”的启发式记录,不能替代人工肉眼判断。</div>
+    </div>
+
+    <h3 style="font-size:14px;margin:18px 0 6px;">记录本次测试结果</h3>
+    <div class="row">
+      <select id="os">
+        <option value="Windows">Windows</option>
+        <option value="macOS">macOS</option>
+      </select>
+      <select id="protocol">
+        <option value="bambustudio://open?file=">bambustudio://open?file=</option>
+        <option value="bambustudioopen://">bambustudioopen://</option>
+      </select>
+      <select id="outcome">
+        <option value="silent_fail">静默失败(无任何反应)</option>
+        <option value="dialog_success">弹出确认框 → 确认后加载成功</option>
+        <option value="dialog_fail">弹出确认框 → 确认后加载失败</option>
+        <option value="other">其他(见备注)</option>
+      </select>
+    </div>
+    <textarea id="note" placeholder="备注,例如:Bambu Studio 版本号、浏览器、是否用了 ngrok 直链等"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="saveResult">记录这条结果</button>
+      <button class="secondary" id="exportMd">导出为 Markdown(填回交接文档)</button>
+      <button class="ghost" id="clearResults">清空全部记录</button>
+    </div>
+    <table id="resultsTable" style="display:none">
+      <thead><tr><th>时间</th><th>系统</th><th>协议</th><th>结果</th><th>备注</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- 方案 4:降级方案 -->
+  <section class="panel">
+    <h2>方案 4 · 浏览器自动打开引导 <span class="tag fallback">兜底方案</span></h2>
+    <p class="desc">不依赖协议,验证下载后能否通过浏览器自身的"文件类型关联"设置自动打开 Bambu Studio。</p>
+
+    <div class="row">
+      <a class="btn" href="/sample.3mf" download>下载示例 sample.3mf</a>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <strong style="font-size:13px">Chrome / Edge</strong>
+        <p class="desc">下载完成后,点击底部下载条该文件旁的箭头 → 勾选「始终以此类型打开文件」。</p>
+      </div>
+      <div>
+        <strong style="font-size:13px">Firefox</strong>
+        <p class="desc">设置 → 通用 → 应用程序,把 3D Manufacturing Format (.3mf) 设为「用 Bambu Studio 打开」,设置一次后从第一次下载起自动打开。</p>
+      </div>
+      <div>
+        <strong style="font-size:13px">Safari</strong>
+        <p class="desc">已知不支持:.3mf 不在苹果"安全文件自动打开"白名单里,只能手动打开下载文件。</p>
+      </div>
+      <div>
+        <strong style="font-size:13px">验证要点</strong>
+        <p class="desc">设置一次后,重新点击上方下载按钮,确认第二次下载是否自动被 Bambu Studio 打开。</p>
+      </div>
+    </div>
+
+    <div class="checklist" style="margin-top:12px">
+      <label><input type="checkbox" data-key="chrome_verified" /> Chrome/Edge:已验证"始终打开"生效</label>
+      <label><input type="checkbox" data-key="firefox_verified" /> Firefox:已验证"始终打开"生效</label>
+      <label><input type="checkbox" data-key="safari_verified" /> Safari:已确认确实无法自动打开(预期内)</label>
+    </div>
+  </section>
+
+  <!-- 方案 1 & 2:非网页可验证项,列出对照命令 -->
+  <section class="panel">
+    <h2>方案 1 · STL → 3MF 输出 <span class="tag info">需在有 OpenSCAD 的机器上验证</span></h2>
+    <p class="desc">本页无法验证服务器端 OpenSCAD 版本能力,以下命令供在目标机器上直接执行核对。</p>
+    <pre>openscad -o output.3mf \
+  -O export-3mf/color-mode=model \
+  -O export-3mf/material-type=color \
+  -O export-3mf/unit=millimeter \
+  -O export-3mf/decimal-precision=6 \
+  -D "param1=value1" model.scad</pre>
+    <p class="desc">若模型含多个被 <code>union()</code> 合并的零件、需要在 3MF 里保留独立 object,额外测试加 <code>--enable=lazy-union</code> 的效果。</p>
+    <div class="checklist">
+      <label><input type="checkbox" data-key="openscad_version_checked" /> 已确认服务器 OpenSCAD 版本 ≥ 2025.08(或已验证更早版本同样支持 <code>-O export-3mf/*</code>)</label>
+      <label><input type="checkbox" data-key="lazy_union_checked" /> 已验证 <code>--enable=lazy-union</code> 是否需要 / 是否生效</label>
+    </div>
+
+    <h2 style="margin-top:20px">方案 2 · 多零件分色 <span class="tag info">视需求而定</span></h2>
+    <p class="desc">仅当确认 XPAD 部件确实需要区分颜色时才投入。参考 openscad/openscad#5994 与 thatdecade/pycolorscad。</p>
+    <div class="checklist">
+      <label><input type="checkbox" data-key="color_parts_confirmed" /> 已确认 XPAD 具体哪些部件需要区分颜色</label>
+      <label><input type="checkbox" data-key="lib3mf_poc_done" /> 已用 lib3mf 跑通"分色渲染 + 合并"最小 demo</label>
+    </div>
+  </section>
+
+</main>
+
+<footer>本页面仅用于技术验证,不用于生产环境。</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
